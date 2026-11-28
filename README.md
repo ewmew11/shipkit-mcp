@@ -75,6 +75,15 @@ claude mcp add --transport http shipkit http://localhost:3000/mcp
 }
 ```
 
+### Require a token
+
+Set `SHIPKIT_TOKEN` and every `/mcp` request must send `Authorization: Bearer <token>`. Missing or wrong tokens get `401` with a `WWW-Authenticate` header, and the comparison is constant-time. `/health` stays public. Without the variable the server is open, which suits local use.
+
+```bash
+SHIPKIT_TOKEN=change-me bun run dev
+claude mcp add --transport http shipkit http://localhost:3000/mcp --header "Authorization: Bearer change-me"
+```
+
 ### Docker
 
 ```bash
@@ -95,7 +104,7 @@ The assistant calls `search_hs_codes` (→ `610910`), then `quote_shipping_rates
 
 ## Roadmap
 
-- [ ] Bearer-token auth on `/mcp`
+- [x] Bearer-token auth on `/mcp` (`SHIPKIT_TOKEN`)
 - [ ] Load the full HS nomenclature from SQLite (`bun:sqlite`)
 - [ ] Currency conversion tool
 - [ ] Deploy a public demo
