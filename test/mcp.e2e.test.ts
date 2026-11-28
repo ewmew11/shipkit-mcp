@@ -54,6 +54,28 @@ describe("MCP over Elysia", () => {
     expect(carriers).toHaveLength(3);
   });
 
+  test("reads a zone through the resource template", async () => {
+    const res = await client.readResource({ uri: "shipkit://zones/gb" });
+    const zone = JSON.parse((res.contents[0] as { text: string }).text);
+    expect(zone).toMatchObject({ country: "GB", zone: 4, listed: true });
+    expect(zone.carriers).toHaveLength(3);
+  });
+
+  test("unknown countries fall back to zone 5", async () => {
+    const res = await client.readResource({ uri: "shipkit://zones/ZZ" });
+    expect(JSON.parse((res.contents[0] as { text: string }).text)).toMatchObject({ zone: 5, listed: false });
+  });
+
+  test("lists zone resources and completes country codes", async () => {
+    const { resources } = await client.listResources();
+    expect(resources.some((r) => r.uri === "shipkit://zones/TH")).toBe(true);
+    const completion = await client.complete({
+      ref: { type: "ref/resource", uri: "shipkit://zones/{country}" },
+      argument: { name: "country", value: "s" },
+    });
+    expect(completion.completion.values).toEqual(expect.arrayContaining(["SG", "SA", "SE"]));
+  });
+
   test("health endpoint responds", async () => {
     const res = await app.handle(new Request("http://localhost/health"));
     expect(await res.json()).toEqual({ status: "ok" });

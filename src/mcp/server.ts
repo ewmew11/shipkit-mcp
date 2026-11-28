@@ -1,8 +1,8 @@
-import { McpServer } from "@modelcontextprotocol/server";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { CARRIERS } from "../data/carriers";
+import { CARRIERS, ZONES } from "../data/carriers";
 import { estimateLandedCost, searchHsCodes } from "../lib/customs";
-import { chargeableWeight, quoteAll } from "../lib/shipping";
+import { chargeableWeight, quoteAll, zoneFor } from "../lib/shipping";
 
 const country = z
   .string()
@@ -149,6 +149,42 @@ export function createServer(): McpServer {
     async (uri) => ({
       contents: [{ uri: uri.href, mimeType: "application/json", text: JSON.stringify(CARRIERS, null, 2) }],
     }),
+  );
+
+  server.registerResource(
+    "zone",
+    new ResourceTemplate("shipkit://zones/{country}", {
+      list: async () => ({
+        resources: Object.keys(ZONES).map((code) => ({
+          uri: `shipkit://zones/${code}`,
+          name: `Zone for ${code}`,
+          mimeType: "application/json",
+        })),
+      }),
+      complete: {
+        country: (value) =>
+          Object.keys(ZONES).filter((code) => code.startsWith(String(value ?? "").toUpperCase())),
+      },
+    }),
+    {
+      title: "Destination zone",
+      description: "The pricing zone for a destination country and the carriers that serve it, with per-kg rates.",
+      mimeType: "application/json",
+    },
+    async (uri, { country }) => {
+      const code = String(Array.isArray(country) ? country[0] : country).toUpperCase();
+      const zone = zoneFor(code);
+      const carriers = CARRIERS.map((c) => ({
+        id: c.id,
+        name: c.name,
+        service: c.service,
+        perKgUsd: c.perKgByZone[zone - 1],
+        transitDays: c.transitDaysByZone[zone - 1],
+        maxWeightKg: c.maxWeightKg,
+      }));
+      const data = { country: code, zone, listed: code in ZONES, carriers };
+      return { contents: [{ uri: uri.href, mimeType: "application/json", text: JSON.stringify(data, null, 2) }] };
+    },
   );
 
   server.registerPrompt(

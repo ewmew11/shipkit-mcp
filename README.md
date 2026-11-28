@@ -19,7 +19,11 @@ When you plan an international shipment, you have to answer several questions in
 | `search_hs_codes` | Finds 6-digit HS codes from a product description or a code prefix |
 | `estimate_landed_cost` | Estimates duty, VAT/GST and the total landed cost |
 
-There is also a **resource** (`shipkit://carriers`, the carrier catalogue) and a **prompt** (`plan_shipment`, a guided end-to-end flow).
+There are also two **resources** and a **prompt**:
+
+- `shipkit://carriers`: the carrier catalogue.
+- `shipkit://zones/{country}`: a resource template giving a country's pricing zone and the carriers that serve it with their per-kg rates. Country codes autocomplete as you type.
+- `plan_shipment`: a prompt for a guided end-to-end flow.
 
 Every tool declares an `outputSchema` and returns `structuredContent`, so clients receive typed JSON as well as text.
 
